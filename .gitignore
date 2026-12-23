@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+backend/results/*.pth
+backend/results/*.csv
+backend/results/*.png
+backend/results/*.json
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep

@@ -1,0 +1,32 @@
+AeroTwin/
+│
+├── backend/
+│   ├── pinn/
+│   │   ├── __init__.py
+│   │   ├── model.py
+│   │   ├── physics.py
+│   │   ├── data.py
+│   │   ├── geometry.py
+│   │   └── train.py
+│   │
+│   ├── results/
+│   │   ├── model.pth
+│   │   ├── training_loss.png
+│   │   └── temperature_heatmap.png
+│   │
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   └── components/
+│   │       └── TurbineViewer.jsx
+│   ├── public/
+│   └── package.json
+│
+├── data/
+│   ├── raw/
+│   └── processed/
+│
+├── README.md
+└── .gitignore
