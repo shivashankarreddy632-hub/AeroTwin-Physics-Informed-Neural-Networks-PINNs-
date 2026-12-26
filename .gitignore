@@ -3,6 +3,7 @@ venv/
 __pycache__/
 *.pyc
 backend/results/*.pth
+backend/results/*.joblib
 backend/results/*.csv
 backend/results/*.png
 backend/results/*.json

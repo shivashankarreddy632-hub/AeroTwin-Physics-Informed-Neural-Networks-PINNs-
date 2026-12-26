@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 
 SEED = 42
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "backend" / "results"
 RESULTS.mkdir(parents=True, exist_ok=True)
 
@@ -19,18 +19,18 @@ ALPHA = 0.01                  # dimensionless thermal diffusivity for demo
 T_REF = 300.0                 # K
 DELTA_T = 100.0               # K; physical temperature = T_REF + DELTA_T * theta
 N_SENSORS = 600
-N_THERMAL_COLLOCATION = 1200
+N_THERMAL_COLLOCATION = 800
 N_THERMAL_BOUNDARY = 300
 N_THERMAL_INITIAL = 300
-THERMAL_EPOCHS = 1500
+THERMAL_EPOCHS = 1200
 
 # Mechanical problem: isotropic, linear, small-strain thermoelasticity
 YOUNGS_MODULUS = 200e9        # Pa (illustrative material value; replace for blade alloy)
 POISSON_RATIO = 0.30
 THERMAL_EXPANSION = 12e-6     # 1/K (illustrative; replace for blade alloy)
-N_MECH_COLLOCATION = 600
-N_MECH_BOUNDARY = 300
-MECHANICAL_EPOCHS = 1200
+N_MECH_COLLOCATION = 300
+N_MECH_BOUNDARY = 150
+MECHANICAL_EPOCHS = 500
 
 torch.manual_seed(SEED)
 np.random.seed(SEED)
@@ -120,8 +120,11 @@ def thermal_residual(model, coords):
 
 def train_thermal_pinn():
     print("\n=== Training thermal PINN ===")
-    model = MLP(4, 1).to(DEVICE)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    model = MLP(4, 1, width=64, depth=4).to(DEVICE)
+    optimizer = torch.optim.Adam(model.parameters(), lr=5e-3)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=THERMAL_EPOCHS, eta_min=1e-5
+    )
 
     sensor_x, sensor_theta = make_synthetic_sensor_data(N_SENSORS)
     collocation = sample_interior(N_THERMAL_COLLOCATION)
@@ -131,9 +134,7 @@ def train_thermal_pinn():
 
     history = []
 
-    for epoch in range(1, THERMAL_EPOCHS + 1):
-        optimizer.zero_grad()
-
+    def compute_thermal_loss():
         pred_sensor = model(sensor_x)
         loss_data = torch.mean((pred_sensor - sensor_theta) ** 2)
 
@@ -143,18 +144,24 @@ def train_thermal_pinn():
         loss_boundary = torch.mean(model(boundary) ** 2)
         loss_initial = torch.mean((model(initial) - initial_theta) ** 2)
 
-        # Weighted objective. Tune weights after real-data inspection.
+        # Higher physics/BC/IC weights help denoise noisy sensor samples.
         loss = (
             10.0 * loss_data
-            + 1.0 * loss_physics
-            + 10.0 * loss_boundary
-            + 10.0 * loss_initial
+            + 20.0 * loss_physics
+            + 25.0 * loss_boundary
+            + 25.0 * loss_initial
         )
+        return loss, loss_data, loss_physics
+
+    for epoch in range(1, THERMAL_EPOCHS + 1):
+        optimizer.zero_grad()
+        loss, loss_data, loss_physics = compute_thermal_loss()
         loss.backward()
         optimizer.step()
+        scheduler.step()
         history.append(float(loss.detach().cpu()))
 
-        if epoch == 1 or epoch % 100 == 0:
+        if epoch == 1 or epoch % 200 == 0:
             print(
                 f"Thermal epoch {epoch:4d}/{THERMAL_EPOCHS} | "
                 f"total={loss.item():.6e} | data={loss_data.item():.3e} | "
