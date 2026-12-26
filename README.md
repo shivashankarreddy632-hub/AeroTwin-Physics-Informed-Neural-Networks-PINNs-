@@ -1,4 +1,3 @@
-# AeroTwin — PINN Thermal and Thermoelastic Prototype
 
 ## Scope
 
@@ -27,6 +26,30 @@ If PowerShell blocks activation, use:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
+
+## Running the Backend API & Frontend Dashboard
+
+Start the FastAPI server from the project root:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the React/Vite dashboard:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Available API endpoints in `backend/api.py`:
+
+- `GET /api/health` — backend health check
+- `GET /api/datasets` — lists available `IR`, `PIV`, and `Anemometry` files in `data/raw/{kind}` or `backend/data/raw/{kind}`
+- `GET /api/preview/{kind}` — returns row/column preview (with synthetic demo fallback if no raw files are present)
+- `GET /api/statistics/{kind}` — returns numeric summary statistics
+- `POST /api/train/ir-baseline` — trains a `PolynomialFeatures(deg=2) + RandomForestRegressor` surrogate and saves `backend/results/ir_baseline.joblib`
 
 ## Outputs
 
