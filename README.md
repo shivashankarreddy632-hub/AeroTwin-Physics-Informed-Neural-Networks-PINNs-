@@ -1,103 +1,145 @@
+1. Project Overview
 
-## Scope
+AeroTwin is a data-driven digital twin project that aims to combine experimental fluid-flow measurements, thermal data analysis, machine learning, and Physics-Informed Neural Networks (PINNs).
 
-This Week 1–2 baseline demonstrates a sequential workflow:
+The project focuses on understanding the relationship between fluid flow and heat transfer using experimental datasets. It aims to develop computational models that can predict thermal behavior and flow characteristics while incorporating physical laws into the learning process.
 
-1. A 3D transient heat-conduction PINN predicts temperature.
-2. A thermoelastic PINN predicts displacement and derives stress from the predicted temperature field.
-3. Temperature and von Mises stress are plotted on a 2D slice through a normalized 3D cube.
+The initial implementation uses experimental data from a three-hole film-cooling configuration, including Particle Image Velocimetry (PIV), Infrared (IR) thermography, and anemometry measurements under different blowing ratios.
 
-**Current limitation:** this is not yet a turbine-CAD simulation. It uses synthetic analytical temperature observations and a simplified unit-cube domain. Material constants are illustrative and must be replaced with verified turbine-alloy properties.
+The long-term objective is to extend this framework toward advanced thermal analysis and digital twin applications for turbine cooling systems.
 
-## Setup (Windows PowerShell)
+2. Project Objectives
 
-From the AeroTwin project root:
+Analyze experimental fluid-flow and thermal datasets.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-python backend/train_aerotwin.py
-```
+Clean and preprocess large scientific datasets.
 
-If PowerShell blocks activation, use:
+Visualize three-dimensional flow fields and thermal distributions.
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
+Develop machine learning models for temperature and cooling-effectiveness prediction.
 
-## Running the Backend API & Frontend Dashboard
+Investigate Physics-Informed Neural Networks for incorporating governing physical equations.
 
-Start the FastAPI server from the project root:
+Develop a REST API for model execution and data access.
 
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
-```
+Build an interactive web dashboard for visualization and prediction.
 
-In a second terminal, start the React/Vite dashboard:
+Establish a foundation for future turbine cooling digital twin applications.
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+3. Problem Statement
 
-Available API endpoints in `backend/api.py`:
+Thermal management is an important challenge in gas turbines and other high-temperature engineering systems.
 
-- `GET /api/health` — backend health check
-- `GET /api/datasets` — lists available `IR`, `PIV`, and `Anemometry` files in `data/raw/{kind}` or `backend/data/raw/{kind}`
-- `GET /api/preview/{kind}` — returns row/column preview (with synthetic demo fallback if no raw files are present)
-- `GET /api/statistics/{kind}` — returns numeric summary statistics
-- `POST /api/train/ir-baseline` — trains a `PolynomialFeatures(deg=2) + RandomForestRegressor` surrogate and saves `backend/results/ir_baseline.joblib`
+Film cooling is commonly used to protect hot surfaces by introducing cooler air through holes in the surface. The injected air forms a protective cooling layer and changes the local velocity, turbulence, and temperature distributions.
 
-## Outputs
+Understanding this behavior requires analyzing several types of experimental measurements.
 
-Generated in `backend/results/`:
+Traditional machine learning models can learn patterns from experimental observations, but they do not automatically enforce physical laws.
 
-- `thermal_pinn.pth`
-- `thermoelastic_pinn.pth`
-- `thermal_training_loss.png`
-- `mechanical_training_loss.png`
-- `temperature_slice.png`
-- `von_mises_stress_slice.png`
-- `metrics.json`
+Physics-Informed Neural Networks provide an approach for combining measurement data with governing differential equations during model training.
 
-The reported temperature MAE/RMSE are measured against the synthetic analytical solution only. They are not experimental accuracy claims.
+AeroTwin aims to investigate this combination to improve the analysis and prediction of fluid-flow and thermal behavior.
 
-## Physics included
+4. Experimental Dataset Description
 
-Thermal equation:
+The project currently uses three experimental data modalities.
 
-`theta_t = alpha * (theta_xx + theta_yy + theta_zz)`
+4.1 Particle Image Velocimetry (PIV)
 
-Thermoelastic equilibrium (no body force):
+PIV data provides information about the fluid velocity field and turbulence characteristics.
 
-`div(sigma) = 0`
+Dataset characteristics:
 
-Small-strain isotropic thermoelastic constitutive model:
+Two experimental conditions: BR=1 and BR=2.
 
-`sigma = 2*mu*(epsilon - epsilon_thermal) + lambda*trace(epsilon - epsilon_thermal)*I`
+3D structured measurement grid.
 
-The mechanical prototype clamps the x=0 face and applies traction-free conditions on the other cube faces.
+252,000 measurement points per condition.
 
-## Replacing synthetic data later
+22 variables.
 
-Do not simply concatenate IR, PIV and anemometry files. First inspect each archive and identify:
+Important variables include:
 
-- coordinate system and units
-- measurement location (surface or volume)
-- temperature / velocity / pressure fields
-- time and operating conditions
-- geometry and coordinate registration
-- uncertainty and missing values
+X/D, Y/D, Z/D – normalized spatial coordinates.
 
-IR data can supervise surface temperature. PIV and anemometry provide flow-velocity information; they do not directly provide temperature labels. The real-data loader and loss terms should be added after inspecting the actual files.
+U/Uinf – normalized streamwise velocity.
 
-## Important engineering limitations
+V/Uinf – normalized vertical velocity.
 
-- The cube is not a turbine blade mesh.
-- The heat equation is conduction-only; it does not yet solve conjugate heat transfer or Navier–Stokes.
-- The mechanical model is small-strain, isotropic, linear thermoelasticity.
-- Stress results depend strongly on material constants and mechanical boundary conditions.
-- Validate against independent experimental measurements and/or a trusted FEM/CFD reference before making engineering claims.
+W/Uinf – normalized spanwise velocity.
+
+Velocity/Uinf – normalized velocity magnitude.
+
+Vorticity – flow rotation characteristics.
+
+Reynolds stresses – turbulent momentum transport.
+
+Turbulence-related variables.
+
+Temperature-related measurements.
+
+4.2 Infrared Thermography (IR)
+
+IR data provides surface temperature and film-cooling effectiveness measurements.
+
+Dataset characteristics:
+
+Two experimental conditions: BR=1 and BR=2.
+
+307,200 measurement points per condition.
+
+Four variables.
+
+Important variables:
+
+T_IR – infrared surface temperature.
+
+eta_IR – infrared film-cooling effectiveness.
+
+x/D – normalized streamwise coordinate.
+
+y/D – normalized transverse coordinate.
+
+This dataset is used for thermal visualization and temperature/cooling-effectiveness prediction.
+
+The Tecplot files are used as the canonical input for the initial cleaning pipeline. The Excel files are alternate exports of the IR measurements and are not imported alongside the same .dat files to avoid duplicate observations.
+
+4.3 Anemometry Data
+
+Anemometry data provides additional point-based and cross-sectional measurements of flow and thermal characteristics.
+
+Dataset characteristics:
+
+Centerline measurements for BR=1 and BR=2.
+
+X-plane measurements for BR=1 and BR=2.
+
+Four experimental files.
+
+Centerline files contain 24 variables.
+
+X-plane files contain 23 variables.
+
+Important variables include:
+
+Tu_2wire – turbulence-related measurement.
+
+Pt – total pressure.
+
+Ps – static pressure.
+
+rho – density.
+
+x/D, y/D, z/D – normalized coordinates.
+
+u/Uinf – normalized velocity.
+
+Velocity fluctuation measurements.
+
+Temperature fluctuation measurements.
+
+Turbulent heat flux.
+
+Reynolds stresses.
+
+Integral length scales.
