@@ -131,15 +131,3 @@ Ps – static pressure.
 rho – density.
 
 x/D, y/D, z/D – normalized coordinates.
-
-u/Uinf – normalized velocity.
-
-Velocity fluctuation measurements.
-
-Temperature fluctuation measurements.
-
-Turbulent heat flux.
-
-Reynolds stresses.
-
-Integral length scales.
