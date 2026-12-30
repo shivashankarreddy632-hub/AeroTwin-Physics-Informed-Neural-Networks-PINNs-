@@ -11,3 +11,6 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
