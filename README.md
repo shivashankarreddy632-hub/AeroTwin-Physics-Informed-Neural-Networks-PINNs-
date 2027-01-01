@@ -131,3 +131,4 @@ Ps – static pressure.
 rho – density.
 
 x/D, y/D, z/D – normalized coordinates.
+x/d,y/d,z/d -normalized corrdinates.
